@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Coin Flipper — Enhanced</title>
+  <style>
+    :root{
+      --bg-dark:#0f172a;
+      --bg-light:#f7fafc;
+      --card-dark:#0b1220;
+      --card-light:#ffffff;
+      --accent:#10B981;
+      --muted-dark:#9CA3AF;
+      --muted-light:#6b7280;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial;background:linear-gradient(180deg,var(--bg-dark) 0%, #071022 100%);color:#e6eef8;display:flex;align-items:center;justify-content:center;min-height:100vh}
+    body.light{background:linear-gradient(180deg,var(--bg-light) 0%, #edf2f7 100%);color:#0b1220}
+    .wrap{width:min(920px,96vw);padding:24px;border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);box-shadow:0 10px 30px rgba(2,6,23,0.6);border:1px solid rgba(255,255,255,0.03)}
+    body.light .wrap{background:var(--card-light);box-shadow:0 8px 20px rgba(2,6,23,0.04);border:1px solid rgba(2,6,23,0.04)}
+    header{display:flex;align-items:center;gap:16px;margin-bottom:12px}
+    h1{font-size:20px;margin:0}
+    p.lead{margin:0;color:var(--muted-dark);font-size:13px}
+    body.light p.lead{color:var(--muted-light)}
+    .stage{display:flex;gap:18px;align-items:flex-start;justify-content:space-between}
+    .left{flex:1;display:flex;flex-direction:column;align-items:center;gap:14px}
+    .coin-scene{width:260px;height:260px;display:grid;place-items:center}
+    .coin{width:180px;height:180px;border-radius:50%;position:relative;transform-style:preserve-3d;transition:transform 1.6s cubic-bezier(.2,.9,.3,1);cursor:pointer;display:grid;place-items:center;user-select:none}
+    .edge{position:absolute;inset:0;border-radius:50%;transform:translateZ(-8px);width:100%;height:100%;}
+    .side{position:absolute;inset:0;border-radius:50%;display:flex;align-items:center;justify-content:center;backface-visibility:hidden;box-shadow:0 8px 18px rgba(2,6,23,0.6) inset}
+    .side.front{background:radial-gradient(circle at 30% 25%, rgba(255,255,255,0.06), transparent 20%),linear-gradient(180deg,#ffd966,#ffb84d);color:#3b2a00;font-weight:700;}
+    .side.back{background:radial-gradient(circle at 70% 75%, rgba(255,255,255,0.04), transparent 20%),linear-gradient(180deg,#e6e6e6,#bfbfbf);color:#0b1722;font-weight:700;transform:rotateY(180deg)}
+    .face-text{font-size:44px;letter-spacing:1px}
+    .coin img{width:84%;height:84%;object-fit:contain;border-radius:50%}
+    .controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+    button{background:var(--accent);color:black;border:none;padding:10px 14px;border-radius:10px;font-weight:600;cursor:pointer;box-shadow:0 6px 18px rgba(16,185,129,0.18);}
+    button.secondary{background:transparent;color:var(--muted-dark);border:1px solid rgba(255,255,255,0.04)}
+    body.light button.secondary{color:var(--muted-light);border:1px solid rgba(2,6,23,0.04)}
+    .panel{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+    .result{font-size:14px;color:var(--muted-dark)}
+    .right{width:300px}
+    .card{background:var(--card-dark);padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.02)}
+    body.light .card{background:var(--card-light);border:1px solid rgba(2,6,23,0.04)}
+    .history{max-height:220px;overflow:auto;margin-top:8px}
+    .item{display:flex;justify-content:space-between;align-items:center;padding:8px;border-radius:8px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);font-size:14px}
+    label{font-size:13px}
+    input[type=range]{accent-color: #10B981; width:140px; vertical-align:middle}
+    .stats{display:flex;gap:12px;align-items:center;margin-top:10px}
+    .stat{background:rgba(255,255,255,0.03);padding:8px;border-radius:8px;min-width:80px;text-align:center}
+    .small{font-size:12px;color:var(--muted-dark)}
+    body.light .small{color:var(--muted-light)}
+    .toggle{display:inline-flex;align-items:center;gap:8px}
+    .custom-input{display:flex;gap:8px;align-items:center}
+    .file-input{font-size:13px}
+    @media (max-width:860px){
+      .stage{flex-direction:column;align-items:center}
+      .right{width:100%}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div style="width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,#0ea5a5,#7c3aed);display:grid;place-items:center;font-weight:700">CF</div>
+      <div>
+        <h1>Coin Flipper — Enhanced</h1>
+        <p class="lead">Click the coin or press <kbd>Space</kbd> to flip. Added: sound, speed control, counters, theme, custom coin image.</p>
+      </div>
+      <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+        <div class="toggle">
+          <label for="themeSwitch" class="small">Light</label>
+          <input id="themeSwitch" type="checkbox" aria-label="Toggle light theme">
+        </div>
+      </div>
+    </header>
+
+    <section class="stage">
+      <div class="left">
+        <div class="coin-scene">
+          <div id="coin" class="coin" role="button" tabindex="0" aria-pressed="false" aria-label="Coin. Click to flip">
+            <div class="side front"><div class="face-text" id="faceFront">HEAD</div></div>
+            <div class="side back"><div class="face-text" id="faceBack">TAIL</div></div>
+            <div class="edge" style="background:linear-gradient(90deg,#9a7c35,#ffd27a,#a67c3b);box-shadow:inset 0 0 0 6px rgba(0,0,0,0.04)"></div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;align-items:center;gap:10px">
+          <div class="controls">
+            <button id="flipBtn">Flip coin</button>
+            <button class="secondary" id="resetBtn">Reset history</button>
+            <button class="secondary" id="resetCounts">Reset counters</button>
+          </div>
+
+          <div class="panel">
+            <label class="small">Speed</label>
+            <input id="speedRange" type="range" min="600" max="2400" step="100" value="1600" aria-label="Animation speed">
+            <div class="small" id="speedLabel">1.6s</div>
+
+            <label class="small">Bias</label>
+            <input id="biasRange" type="range" min="0" max="100" step="1" value="50" aria-label="Bias (percent chance for HEAD)">
+            <div class="small" id="biasLabel">HEAD 50%</div>
+          </div>
+
+          <div class="result" aria-live="polite" id="announce">Ready.</div>
+        </div>
+      </div>
+
+      <aside class="right">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <h3 style="margin:0;font-size:15px">History</h3>
+            <div class="custom-input">
+              <label class="small">Custom coin</label>
+              <input id="imgInput" class="file-input" type="file" accept="image/*">
+            </div>
+          </div>
+          <div class="history" id="historyList" aria-label="flip history"></div>
+
+          <div class="stats" role="group" aria-label="Counters">
+            <div class="stat">
+              <div style="font-weight:700;font-size:18px" id="headsCount">0</div>
+              <div class="small">Heads</div>
+            </div>
+            <div class="stat">
+              <div style="font-weight:700;font-size:18px" id="tailsCount">0</div>
+              <div class="small">Tails</div>
+            </div>
+            <div class="stat">
+              <div style="font-weight:700;font-size:18px" id="totalCount">0</div>
+              <div class="small">Total</div>
+            </div>
+          </div>
+
+          <div style="margin-top:10px" class="small">Tip: drop an image to use it as the coin face. Use PNG/SVG/JPG.</div>
+        </div>
+      </aside>
+    </section>
+  </div>
+
+  <script>
+    (function(){
+      const coin = document.getElementById('coin');
+      const flipBtn = document.getElementById('flipBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const resetCounts = document.getElementById('resetCounts');
+      const announce = document.getElementById('announce');
+      const historyList = document.getElementById('historyList');
+      const speedRange = document.getElementById('speedRange');
+      const speedLabel = document.getElementById('speedLabel');
+      const biasRange = document.getElementById('biasRange');
+      const biasLabel = document.getElementById('biasLabel');
+      const imgInput = document.getElementById('imgInput');
+      const headsCount = document.getElementById('headsCount');
+      const tailsCount = document.getElementById('tailsCount');
+      const totalCount = document.getElementById('totalCount');
+      const themeSwitch = document.getElementById('themeSwitch');
+      const faceFront = document.getElementById('faceFront');
+      const faceBack = document.getElementById('faceBack');
+
+      let flips = JSON.parse(sessionStorage.getItem('flips') || '[]');
+      let counts = JSON.parse(sessionStorage.getItem('counts') || '{"HEAD":0,"TAIL":0}');
+      let customImageData = sessionStorage.getItem('customImage') || null;
+
+      function updateUIFromStorage(){
+        renderHistory();
+        headsCount.textContent = counts['HEAD'];
+        tailsCount.textContent = counts['TAIL'];
+        const total = counts['HEAD'] + counts['TAIL'];
+        totalCount.textContent = total;
+        speedLabel.textContent = (speedRange.value/1000).toFixed(1) + 's';
+        biasLabel.textContent = 'HEAD ' + biasRange.value + '%';
+        if(customImageData){
+          applyCustomImage(customImageData);
+        }
+      }
+
+      updateUIFromStorage();
+
+      function randInt(min, max){ return Math.floor(Math.random()*(max-min+1))+min }
+
+      function renderHistory(){
+        historyList.innerHTML = '';
+        flips.slice().reverse().forEach((f,i)=>{
+          const el = document.createElement('div'); el.className='item';
+          const left = document.createElement('div'); left.textContent = f.result;
+          const right = document.createElement('div'); right.style.opacity = '0.8'; right.style.fontSize='12px'; right.textContent = new Date(f.time).toLocaleTimeString();
+          el.appendChild(left); el.appendChild(right);
+          historyList.appendChild(el);
+        });
+      }
+
+      function announceResult(text){
+        announce.textContent = text;
+      }
+
+      // WebAudio beep (no external file)
+      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      function playBeep(type){
+        const now = audioCtx.currentTime;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = type === 'win' ? 'sine' : 'triangle';
+        o.frequency.setValueAtTime(type==='win'?880:220, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.exponentialRampToValueAtTime(0.12, now+0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, now+0.3);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(now); o.stop(now+0.35);
+      }
+
+      function applyCustomImage(dataUrl){
+        // replace face content with image
+        faceFront.innerHTML = '';
+        faceBack.innerHTML = '';
+        const img1 = document.createElement('img');
+        img1.src = dataUrl;
+        const img2 = document.createElement('img');
+        img2.src = dataUrl;
+        faceFront.appendChild(img1);
+        faceBack.appendChild(img2);
+      }
+
+      function setAnimationDuration(ms){
+        coin.style.transition = 'transform ' + (ms/1000).toFixed(2) + 's cubic-bezier(.2,.9,.3,1)';
+      }
+
+      setAnimationDuration(Number(speedRange.value));
+
+      function flipCoin(){
+        // choose result using bias
+        const biasForHead = Number(biasRange.value)/100;
+        const result = Math.random() < biasForHead ? 'HEAD' : 'TAIL';
+        const extraRotations = randInt(6,10);
+        const degrees = extraRotations*180 + (result === 'TAIL' ? 180 : 0);
+        const useX = Math.random() < 0.5;
+        const axis = useX ? 'X' : 'Y';
+
+        coin.classList.remove('flipping');
+        void coin.offsetWidth;
+
+        coin.style.transform = `rotate${axis}(${degrees}deg)`;
+        coin.classList.add('flipping');
+        coin.setAttribute('aria-pressed','true');
+
+        const duration = Number(speedRange.value);
+        setTimeout(()=>{
+          flips.push({result, time: Date.now()});
+          // save history
+          sessionStorage.setItem('flips', JSON.stringify(flips));
+          // update counts
+          counts[result] = (counts[result] || 0) + 1;
+          sessionStorage.setItem('counts', JSON.stringify(counts));
+          renderHistory();
+          headsCount.textContent = counts['HEAD'];
+          tailsCount.textContent = counts['TAIL'];
+          totalCount.textContent = counts['HEAD'] + counts['TAIL'];
+          announceResult('Result: ' + result);
+          coin.setAttribute('aria-pressed','false');
+          // sound
+          playBeep(result==='HEAD' ? 'win' : 'lose');
+        }, duration);
+      }
+
+      // events
+      flipBtn.addEventListener('click', flipCoin);
+      resetBtn.addEventListener('click', ()=>{flips = []; sessionStorage.removeItem('flips'); renderHistory(); announceResult('History cleared.');});
+      resetCounts.addEventListener('click', ()=>{counts = {'HEAD':0,'TAIL':0}; sessionStorage.setItem('counts', JSON.stringify(counts)); headsCount.textContent = 0; tailsCount.textContent = 0; totalCount.textContent = 0; announceResult('Counters reset.');});
+      coin.addEventListener('click', flipCoin);
+      coin.addEventListener('keydown', (e)=>{ if(e.code==='Space' || e.code==='Enter'){ e.preventDefault(); flipCoin(); } });
+
+      speedRange.addEventListener('input', (e)=>{ speedLabel.textContent = (e.target.value/1000).toFixed(1) + 's'; setAnimationDuration(Number(e.target.value)); });
+      biasRange.addEventListener('input', (e)=>{ biasLabel.textContent = 'HEAD ' + e.target.value + '%'; });
+
+      imgInput.addEventListener('change', (e)=>{
+        const f = e.target.files && e.target.files[0];
+        if(!f) return;
+        const reader = new FileReader();
+        reader.onload = function(ev){
+          const dataUrl = ev.target.result;
+          customImageData = dataUrl;
+          sessionStorage.setItem('customImage', dataUrl);
+          applyCustomImage(dataUrl);
+        };
+        reader.readAsDataURL(f);
+      });
+
+      // allow drag-n-drop on input area
+      const historyCard = document.querySelector('.card');
+      historyCard.addEventListener('dragover', (ev)=>{ ev.preventDefault(); ev.dataTransfer.dropEffect = 'copy'; });
+      historyCard.addEventListener('drop', (ev)=>{ ev.preventDefault(); const f = ev.dataTransfer.files && ev.dataTransfer.files[0]; if(f){ const reader = new FileReader(); reader.onload = (ev2)=>{ customImageData = ev2.target.result; sessionStorage.setItem('customImage', customImageData); applyCustomImage(customImageData); }; reader.readAsDataURL(f); } });
+
+      // theme toggle
+      themeSwitch.addEventListener('change', (e)=>{ document.body.classList.toggle('light', e.target.checked); });
+
+      // initialize UI
+      updateUIFromStorage();
+
+      // small accessibility: focus outline on tab
+      document.addEventListener('keydown', (e)=>{ if(e.key==='Tab'){ document.body.classList.add('show-focus'); } });
+
+    })();
+  </script>
+</body>
+</html>
